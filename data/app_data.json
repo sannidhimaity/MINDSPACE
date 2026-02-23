@@ -1,0 +1,74 @@
+{
+  "users_db": {
+    "sannidhi": {
+      "password": "sannidhi1008",
+      "mobile": "7047453050",
+      "created": "2026-02-23"
+    }
+  },
+  "data": {
+    "sannidhi": {
+      "moods": {
+        "2026-02-23": {
+          "mood": "\ud83d\ude21 Angry",
+          "score": 1,
+          "time": "2026-02-23 23:51:09.914100"
+        },
+        "2026-02-24": {
+          "mood": "\ud83d\ude0a Happy",
+          "score": 5,
+          "time": "2026-02-24 00:02:06.742629"
+        }
+      },
+      "tasks": {
+        "2026-02-23": [
+          {
+            "text": "Call a friend to share your joy",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Start that project you've been putting off",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Go for a celebratory walk",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "clean ur room",
+            "done": true,
+            "type": "custom"
+          }
+        ],
+        "2026-02-24": [
+          {
+            "text": "Call a friend to share your joy",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Start that project you've been putting off",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Go for a celebratory walk",
+            "done": true,
+            "type": "suggested"
+          }
+        ]
+      },
+      "journals": {
+        "2026-02-23": {
+          "title": "hectic day at work",
+          "text": "i m done with  this project",
+          "mood": "\ud83d\ude0a Happy",
+          "time": "2026-02-23 22:58:39.904847"
+        }
+      }
+    }
+  }
+}
