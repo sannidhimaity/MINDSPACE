@@ -15,9 +15,24 @@
           "time": "2026-02-23 23:51:09.914100"
         },
         "2026-02-24": {
+          "mood": "\ud83d\ude1f Anxious",
+          "score": 2,
+          "time": "2026-02-24 23:24:11.436353"
+        },
+        "2026-02-25": {
+          "mood": "\ud83d\ude10 Neutral",
+          "score": 3,
+          "time": "2026-02-25 10:24:35.069185"
+        },
+        "2026-02-26": {
+          "mood": "\ud83d\ude22 Sad",
+          "score": 1,
+          "time": "2026-02-26 14:07:51.973108"
+        },
+        "2026-03-07": {
           "mood": "\ud83d\ude0a Happy",
           "score": 5,
-          "time": "2026-02-24 00:02:06.742629"
+          "time": "2026-03-07 01:06:21.446006"
         }
       },
       "tasks": {
@@ -45,18 +60,79 @@
         ],
         "2026-02-24": [
           {
-            "text": "Call a friend to share your joy",
+            "text": "Try 4-7-8 breathing for 5 min",
             "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Write your worries on paper, then close the notebook",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Watch something comforting",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "go for a walk",
+            "done": true,
+            "type": "custom"
+          }
+        ],
+        "2026-02-25": [
+          {
+            "text": "Try a new hobby for 20 min",
+            "done": false,
+            "type": "suggested"
+          },
+          {
+            "text": "Take a 15-min walk outside",
+            "done": false,
+            "type": "suggested"
+          },
+          {
+            "text": "Write 3 things you're thankful for",
+            "done": false,
+            "type": "suggested"
+          }
+        ],
+        "2026-02-26": [
+          {
+            "text": "Give yourself a gentle hug \ud83e\udd17",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Listen to your comfort playlist",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "Text someone you trust",
+            "done": true,
+            "type": "suggested"
+          },
+          {
+            "text": "go for a walk",
+            "done": true,
+            "type": "custom"
+          }
+        ],
+        "2026-03-07": [
+          {
+            "text": "Call a friend to share your joy",
+            "done": false,
             "type": "suggested"
           },
           {
             "text": "Start that project you've been putting off",
-            "done": true,
+            "done": false,
             "type": "suggested"
           },
           {
             "text": "Go for a celebratory walk",
-            "done": true,
+            "done": false,
             "type": "suggested"
           }
         ]
@@ -67,7 +143,39 @@
           "text": "i m done with  this project",
           "mood": "\ud83d\ude0a Happy",
           "time": "2026-02-23 22:58:39.904847"
-        }
+        },
+        "2026-02-24": [
+          {
+            "title": "walk",
+            "text": "have to go for a walk\n\n",
+            "mood": "\ud83d\ude0c Calm",
+            "time": "2026-02-24 11:18:05.822206"
+          },
+          {
+            "title": "cook",
+            "text": "have to try this new dish\n",
+            "mood": "\ud83d\ude22 Sad",
+            "time": "2026-02-24 11:21:47.840819"
+          },
+          {
+            "title": "running",
+            "text": "morning runs are the best",
+            "mood": "\ud83d\ude34 Lazy",
+            "time": "2026-02-24 11:39:40.494047"
+          },
+          {
+            "title": "shopping",
+            "text": "go for shopping",
+            "mood": "\ud83d\ude22 Sad",
+            "time": "2026-02-24 11:56:52.059692"
+          },
+          {
+            "title": "clg",
+            "text": "i have clss",
+            "mood": "\ud83d\ude34 Lazy",
+            "time": "2026-02-24 12:28:55.713155"
+          }
+        ]
       }
     }
   }

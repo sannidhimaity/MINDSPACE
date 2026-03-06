@@ -1,6 +1,9 @@
 import streamlit as st
 import json
-from datetime import datetime, date
+import random
+
+import plotly.graph_objects as go
+from datetime import datetime, date, timedelta
 from pathlib import Path
 
 st.set_page_config(
@@ -181,7 +184,9 @@ def save_data():
     with open(DATA_FILE,"w") as f:
         json.dump({"users_db":st.session_state.users_db,"data":st.session_state.data},f,indent=2,default=str)
 
-load_data()
+if "data_loaded" not in st.session_state:
+    load_data()
+    st.session_state["data_loaded"] = True
 
 def get_user_data(u):
     if u not in st.session_state.data:
@@ -299,7 +304,6 @@ def sidebar_nav():
             ("✅","Daily Tasks","tasks"),
             ("📊","Progress","progress"),
             ("📖","Journal","journal"),
-            ("🤖","AI Therapist","therapist"),
         ]
         current=st.session_state.page
 
@@ -345,7 +349,7 @@ def page_home():
     completed=sum(1 for t in tasks_today if t.get("done"))
     with c1: st.metric("Today's Mood",     today_mood if today_mood!="—" else "Not set yet")
     with c2: st.metric("Tasks Done Today", f"{completed}/{len(tasks_today)}")
-    with c3: st.metric("Journal Entries",  len(udata["journals"]))
+    with c3: st.metric("Journal Entries",  sum(len(v) if isinstance(v,list) else 1 for v in udata["journals"].values()))
 
     st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
     st.markdown("### 🌈 Quick Actions")
@@ -358,7 +362,7 @@ def page_home():
         if st.button("📖 Write in Journal",use_container_width=True): st.session_state.page="journal"; st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
-    import random; random.seed(today)
+    random.seed(today)
     quotes=["🌱 Every day is a new beginning.","💙 You are doing better than you think.",
             "✨ Small steps lead to big changes.","🌸 Be gentle with yourself today.",
             "🌊 Emotions are waves — let them come and go."]
@@ -391,7 +395,10 @@ def page_mood():
             </div>""", unsafe_allow_html=True)
             if st.button("Select", key=f"mood_{mood}", use_container_width=True):
                 udata["moods"][today]={"mood":mood,"score":info["score"],"time":str(datetime.now())}
-                save_data(); st.success(f"Mood set to {mood}! 🎉"); st.rerun()
+                # ── Regenerate tasks whenever mood changes ──────────────────
+                udata["tasks"][today]=[{"text":t,"done":False,"type":"suggested"} for t in MOOD_TASKS.get(mood,[])]
+                # ────────────────────────────────────────────────────────────
+                save_data(); st.success(f"Mood set to {mood}! Tasks updated 🎉"); st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
     if selected:
@@ -446,14 +453,28 @@ def page_tasks():
         </div>""", unsafe_allow_html=True)
         st.balloons()
 
-    for i,task in enumerate(tasks):
-        cc,ct=st.columns([0.08,0.92])
-        with cc: done=st.checkbox("",value=task["done"],key=f"task_{today}_{i}")
+    # ── Task list with delete button ──────────────────────────────────────────
+    task_to_delete = None
+    for i, task in enumerate(tasks):
+        cc, ct, cd = st.columns([0.08, 0.84, 0.08])
+        with cc:
+            done = st.checkbox("", value=task["done"], key=f"task_{today}_{i}")
         with ct:
-            s="text-decoration:line-through;color:#5483B3;" if done else "color:#C1E8FF;"
-            st.markdown(f"<p style='{s}font-size:16px;margin:8px 0;'>{'✅' if done else '○'} {task['text']}</p>",unsafe_allow_html=True)
-        if done!=task["done"]:
-            tasks[i]["done"]=done; save_data(); st.rerun()
+            s = "text-decoration:line-through;color:#5483B3;" if done else "color:#C1E8FF;"
+            st.markdown(f"<p style='{s}font-size:16px;margin:8px 0;'>{'✅' if done else '○'} {task['text']}</p>", unsafe_allow_html=True)
+        with cd:
+            if st.button("🗑️", key=f"del_task_{today}_{i}", help="Delete this task"):
+                task_to_delete = i
+        if done != task["done"]:
+            tasks[i]["done"] = done
+            save_data()
+            st.rerun()
+
+    if task_to_delete is not None:
+        tasks.pop(task_to_delete)
+        save_data()
+        st.rerun()
+    # ─────────────────────────────────────────────────────────────────────────
 
     st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
     st.markdown("### ➕ Add a Custom Task")
@@ -467,8 +488,6 @@ def page_tasks():
 
 # ── PROGRESS ──────────────────────────────────────────────────────────────────
 def page_progress():
-    import plotly.graph_objects as go
-    from datetime import timedelta
     st.markdown("<h1>Your Progress 📊</h1>", unsafe_allow_html=True)
     u=st.session_state.username; udata=get_user_data(u)
     tw,tm=st.tabs(["📅 Weekly View","📆 Monthly View"])
@@ -546,14 +565,12 @@ def page_journal():
       <p style='color:#7DA0CA;margin-top:6px;'>This is your safe space. Write freely, without judgment.</p>
     </div>""", unsafe_allow_html=True)
 
-    import random; random.seed(today+"p")
+    random.seed(today+"p")
     prompt=random.choice(["What made you smile today?","What's one thing you're proud of?",
         "What emotion visited you most today?","Write a letter to your future self.",
         "What do you wish someone knew about how you feel?",
         "Describe your day in 3 words, then explain them.",
         "What would you tell a friend who's feeling what you feel?"])
-    ee=udata["journals"].get(today,{})
-
     st.markdown(f"""
     <div style='background:rgba(125,160,202,0.15);border-left:4px solid #7DA0CA;
                 border-radius:12px;padding:16px 20px;margin-bottom:16px;'>
@@ -561,9 +578,15 @@ def page_journal():
         💬 Today's prompt: <strong>{prompt}</strong></p>
     </div>""", unsafe_allow_html=True)
 
-    title=st.text_input("Entry title (optional)",value=ee.get("title",""),placeholder="Give today's entry a name...")
-    entry=st.text_area("Your thoughts...",value=ee.get("text",""),height=280,
-                       placeholder=f"Reflect on: {prompt}\n\nOr write anything on your mind...")
+    if st.session_state.get("journal_reset"):
+        st.session_state["journal_title_input"] = ""
+        st.session_state["journal_text_input"]  = ""
+        st.session_state["journal_reset"] = False
+    if "journal_title_input" not in st.session_state: st.session_state["journal_title_input"] = ""
+    if "journal_text_input"  not in st.session_state: st.session_state["journal_text_input"]  = ""
+    title=st.text_input("Entry title (optional)",placeholder="Give today's entry a name...",key="journal_title_input")
+    entry=st.text_area("Your thoughts...",height=280,
+                       placeholder=f"Reflect on: {prompt}\n\nOr write anything on your mind...",key="journal_text_input")
     c1,c2=st.columns([1,3])
     with c1:
         me=udata["moods"].get(today,{}).get("mood","😐")
@@ -572,85 +595,36 @@ def page_journal():
     with c2:
         if st.button("💾 Save Journal Entry",use_container_width=True):
             if entry.strip():
-                udata["journals"][today]={"title":title or f"Entry — {today}","text":entry,"mood":me,"time":str(datetime.now())}
-                save_data(); st.success("✨ Journal entry saved beautifully!"); st.balloons()
+                # Store as a list so multiple entries per day are all kept
+                if today not in udata["journals"]:
+                    udata["journals"][today] = []
+                # Migrate old single-dict entries to list format
+                if isinstance(udata["journals"][today], dict):
+                    udata["journals"][today] = [udata["journals"][today]]
+                udata["journals"][today].append({"title":title or f"Entry — {today}","text":entry,"mood":me,"time":str(datetime.now())})
+                save_data()
+                st.session_state["journal_reset"] = True
+                st.success("✨ Journal entry saved beautifully!"); st.balloons(); st.rerun()
 
-    if udata["journals"]:
+    # ── Past Entries — all entries, all days, newest first ────────────────────
+    all_entries = []
+    for ds, val in udata["journals"].items():
+        # Handle both old dict format and new list format
+        entries = val if isinstance(val, list) else [val]
+        for ed in entries:
+            all_entries.append((ds, ed))
+    all_entries.sort(key=lambda x: (x[0], x[1].get("time","")), reverse=True)
+
+    if all_entries:
         st.markdown("<br>", unsafe_allow_html=True)
         st.markdown("### 📚 Past Entries")
-        for ds,ed in sorted(udata["journals"].items(),key=lambda x:x[0],reverse=True)[:10]:
-            if ds==today: continue
-            with st.expander(f"📅 {ds} — {ed.get('title','Untitled')}"):
+        for ds, ed in all_entries:
+            t=ed.get('time','')
+            time_str = t[11:16] if len(t)>=16 else ""
+            label = f"📅 {ds}{' · ' + time_str if time_str else ''} — {ed.get('title','Untitled')}"
+            with st.expander(label):
                 st.markdown(f"<p style='color:#C1E8FF;line-height:1.8;'>{ed.get('text','').replace(chr(10),'<br>')}</p>",unsafe_allow_html=True)
 
-
-# ── AI THERAPIST ──────────────────────────────────────────────────────────────
-def page_therapist():
-    st.markdown("<h1>AI Therapist 🤖💙</h1>", unsafe_allow_html=True)
-    st.markdown("""
-    <div class='glass-card' style='background:linear-gradient(135deg,rgba(93,131,179,0.3),rgba(2,16,36,0.5));'>
-      <h3>Your gentle, compassionate AI companion</h3>
-      <p style='color:#7DA0CA;'>Share how you're feeling. Everything here is private and judgment-free.
-      <br><em>Note: This is an AI assistant, not a replacement for professional mental health support.</em></p>
-    </div>""", unsafe_allow_html=True)
-
-    oai=st.text_input("🔑 OpenAI API Key",type="password",placeholder="sk-...",key="oai_key",
-                       help="Stays in session only. Never stored.", label_visibility="collapsed")
-    st.markdown("<p style='color:#7DA0CA;font-size:13px;margin:-8px 0 12px 2px;'>🔑 Enter OpenAI API Key for full AI responses (optional)</p>", unsafe_allow_html=True)
-
-    if "chat_history" not in st.session_state: st.session_state.chat_history=[]
-
-    st.markdown("<div style='min-height:200px;'>", unsafe_allow_html=True)
-    for msg in st.session_state.chat_history:
-        if msg["role"]=="user":
-            st.markdown(f"""
-            <div style='display:flex;justify-content:flex-end;margin:10px 0;'>
-              <div style='background:linear-gradient(135deg,#052659,#5483B3);border-radius:20px 20px 4px 20px;
-                          padding:14px 18px;max-width:72%;color:#C1E8FF;line-height:1.6;'>{msg["content"]}</div>
-            </div>""", unsafe_allow_html=True)
-        else:
-            st.markdown(f"""
-            <div style='display:flex;justify-content:flex-start;margin:10px 0;gap:10px;align-items:flex-end;'>
-              <div style='font-size:1.5rem;flex-shrink:0;'>🌸</div>
-              <div style='background:rgba(5,38,89,0.7);border:1px solid rgba(93,131,179,0.35);
-                          border-radius:20px 20px 20px 4px;padding:14px 18px;max-width:72%;color:#C1E8FF;line-height:1.6;'>{msg["content"]}</div>
-            </div>""", unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    cm,cs=st.columns([4,1])
-    with cm: um=st.text_input("",placeholder="Share how you're feeling...",key="therapist_msg",label_visibility="collapsed")
-    with cs: send=st.button("Send 💙",use_container_width=True)
-
-    if send and um.strip():
-        st.session_state.chat_history.append({"role":"user","content":um})
-        if oai and oai.startswith("sk-"):
-            try:
-                from openai import OpenAI
-                udata=get_user_data(st.session_state.username)
-                tm_=udata["moods"].get(today_str(),{}).get("mood","unknown")
-                sysp=f"You are MindBloom, a warm empathetic mental health companion. User feels {tm_} today. Be supportive, CBT-inspired, concise (2-4 sentences). Never diagnose. Use gentle emojis 💙🌸✨."
-                resp=OpenAI(api_key=oai).chat.completions.create(
-                    model="gpt-4o",
-                    messages=[{"role":"system","content":sysp}]+st.session_state.chat_history[-10:],
-                    max_tokens=300)
-                reply=resp.choices[0].message.content
-            except Exception as e:
-                reply=f"Trouble connecting ({str(e)[:60]}). Check your API key."
-        else:
-            import random
-            reply=random.choice([
-                "That sounds really meaningful. 💙 How long have you been feeling this way?",
-                "I hear you — your feelings are completely valid. 🌸 What do you think triggered this?",
-                "You're so brave for expressing this. ✨ What's one small thing that might help right now?",
-                "That must be hard to carry. 💙 It's okay to ask for support from people you trust.",
-                "I'm here with you. 🌸 Sometimes putting words to feelings is the first step toward healing.",
-            ])+"  \n*(Add your OpenAI API key above for full AI responses)*"
-        st.session_state.chat_history.append({"role":"assistant","content":reply})
-        st.rerun()
-
-    if st.session_state.chat_history:
-        if st.button("🗑️ Clear Chat",key="clear_chat"):
-            st.session_state.chat_history=[]; st.rerun()
 
 
 # ── MAIN ──────────────────────────────────────────────────────────────────────
@@ -667,7 +641,6 @@ def main():
     elif pg=="tasks":     page_tasks()
     elif pg=="progress":  page_progress()
     elif pg=="journal":   page_journal()
-    elif pg=="therapist": page_therapist()
     else:                 page_home()
 
 main()
